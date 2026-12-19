@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Flaschenwerk 2.0</title>
+<style>
+:root{--bg:#0b0f14;--card:#151b23;--line:#263040;--txt:#e8edf3;--mut:#8a97a8;--acc:#ff9f1c;--ok:#3ddc97;--warn:#ff5d5d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) 14px 40px}
+main{max-width:560px;margin:0 auto}
+h1{font-size:1.5rem;margin:18px 0 2px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);margin:0 0 16px;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 10px}
+label{display:block;font-size:.85rem;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#0e131a;color:var(--txt);font-size:1rem}
+input[type=range]{padding:0;accent-color:var(--acc)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{font-size:2rem;font-weight:700;color:var(--acc)}
+table{width:100%;border-collapse:collapse}
+td{padding:7px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:600}
+tr:last-child td{border:0}
+.badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:.78rem;background:#223;margin-top:6px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}
+ol{padding-left:20px;margin:0}li{margin:5px 0}
+button{width:100%;padding:12px;border-radius:10px;border:0;background:var(--acc);color:#111;font-weight:700;font-size:1rem}
+button.sec{background:#223;color:var(--txt);margin-top:8px}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Flaschen<span>werk</span> 2.0</h1>
+<p class="sub">Sportgetränke-Rechner für selbst gemischte Ausdauergetränke</p>
+
+<section class="card">
+<h2>Belastung</h2>
+<label>Kohlenhydrate: <b id="cV">80</b> g/h</label>
+<input type="range" id="carbRange" min="0" max="200" step="5" value="80">
+<div class="row">
+<div><label>Direkteingabe g/h</label><input type="number" id="carbNum" min="0" max="200" inputmode="numeric" value="80"></div>
+<div><label>Dauer (h)</label><input type="number" id="hours" min="0.5" max="24" step="0.5" inputmode="decimal" value="3"></div>
+</div>
+<div class="row">
+<div><label>Flüssigkeit (ml/h)</label><input type="number" id="fluid" min="200" max="1500" step="50" inputmode="numeric" value="600"></div>
+<div><label>Flaschengröße (ml)</label><select id="bottle"><option>500</option><option>550</option><option selected>750</option><option>1000</option></select></div>
+</div>
+</section>
+
+<section class="card">
+<h2>Rezept-Einstellungen</h2>
+<div class="row">
+<div><label>Mischung Maltodextrin : Fructose</label>
+<select id="ratio"><option value="auto" selected>Automatisch</option><option value="0">nur Maltodextrin</option><option value="0.5">1 : 1 (Fruktose 50 %)</option><option value="0.333">2 : 1 (Fruktose 33 %)</option><option value="0.444">1 : 0,8 (Fruktose 44 %)</option></select></div>
+<div><label>Natrium (mg/L)</label><input type="number" id="na" min="0" max="2000" step="50" inputmode="numeric" value="600"></div>
+</div>
+<div class="row">
+<div><label>Maltodextrin (€/kg)</label><input type="number" id="pM" step="0.5" inputmode="decimal" value="9"></div>
+<div><label>Fruktose (€/kg)</label><input type="number" id="pF" step="0.5" inputmode="decimal" value="8"></div>
+</div>
+</section>
+
+<section class="card" id="res">
+<h2>Pro Flasche</h2>
+<div class="big" id="bigC">–</div>
+<div id="badge"></div>
+<table>
+<tr><td>Maltodextrin</td><td id="rM"></td></tr>
+<tr><td>Fruktose</td><td id="rF"></td></tr>
+<tr><td>Salz (Speisesalz)</td><td id="rS"></td></tr>
+<tr><td>Konzentration</td><td id="rK"></td></tr>
+<tr><td>Kosten pro Flasche</td><td id="rC"></td></tr>
+</table>
+</section>
+
+<section class="card">
+<h2>Gesamt</h2>
+<table>
+<tr><td>Flaschen</td><td id="tB"></td></tr>
+<tr><td>Kohlenhydrate gesamt</td><td id="tC"></td></tr>
+<tr><td>Maltodextrin gesamt</td><td id="tM"></td></tr>
+<tr><td>Fruktose gesamt</td><td id="tF"></td></tr>
+<tr><td>Kosten gesamt</td><td id="tK"></td></tr>
+<tr><td>Kosten pro Stunde</td><td id="tH"></td></tr>
+</table>
+</section>
+
+<section class="card">
+<h2>Mischanleitung</h2>
+<ol id="steps"></ol>
+<button id="copy" class="sec">Rezept kopieren</button>
+</section>
+<small id="ver"></small>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const VERSION='2.0.0';
+const NA_PER_G_SALT=393.4; // mg Natrium je g Kochsalz
+const fmt=(n,d=0)=>n.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,isNaN(v)?a:v));
+const num=id=>parseFloat($(id).value);
+
+function save(){
+  const s={};['carbNum','hours','fluid','bottle','ratio','na','pM','pF'].forEach(i=>s[i]=$(i).value);
+  try{localStorage.setItem('fw2',JSON.stringify(s))}catch(e){}
+}
+function load(){
+  try{const s=JSON.parse(localStorage.getItem('fw2')||'{}');
+    for(const k in s){if($(k))$(k).value=s[k]}
+    $('carbRange').value=$('carbNum').value;
+  }catch(e){}
+}
+function calc(){
+  const cph=clamp(num('carbNum'),0,200);
+  const h=clamp(num('hours'),0.5,24);
+  const fph=clamp(num('fluid'),200,1500);
+  const bot=num('bottle');
+  const na=clamp(num('na'),0,2000);
+  const pM=Math.max(0,num('pM')||0),pF=Math.max(0,num('pF')||0);
+  $('cV').textContent=cph;
+
+  let fShare;
+  if($('ratio').value==='auto'){fShare=cph<=60?0:(cph<=90?0.333:0.444)}
+  else fShare=parseFloat($('ratio').value);
+
+  const hPerBottle=bot/fph;
+  const carbBottle=cph*hPerBottle;
+  const fruct=carbBottle*fShare, malt=carbBottle-fruct;
+  const salt=(na*bot/1000)/NA_PER_G_SALT;
+  const conc=carbBottle/bot*100;
+  const costB=(malt*pM+fruct*pF)/1000;
+  const totalFluid=fph*h;
+  const nB=Math.ceil(totalFluid/bot);
+  const totC=cph*h, totF=totC*fShare, totM=totC-totF;
+  const totCost=(totM*pM+totF*pF)/1000;
+
+  $('bigC').textContent=fmt(carbBottle,0)+' g Kohlenhydrate';
+  $('rM').textContent=fmt(malt,0)+' g';
+  $('rF').textContent=fmt(fruct,0)+' g';
+  $('rS').textContent=fmt(salt,2)+' g';
+  $('rK').textContent=fmt(conc,1)+' g/100 ml';
+  $('rC').textContent=fmt(costB,2)+' €';
+  let b='';
+  if(conc>9)b='<span class="badge warn">Sehr konzentriert – Magenprobleme möglich, mehr Flüssigkeit einplanen</span>';
+  else if(conc>7)b='<span class="badge">Hochkonzentriert – gut mit Wasser nachtrinken</span>';
+  else b='<span class="badge ok">Konzentration im üblichen Bereich</span>';
+  if(cph>90&&fShare===0)b+='<br><span class="badge warn">Über 90 g/h ist ein Fruktoseanteil sinnvoll</span>';
+  $('badge').innerHTML=b;
+
+  $('tB').textContent=nB+' × '+bot+' ml';
+  $('tC').textContent=fmt(totC,0)+' g';
+  $('tM').textContent=fmt(totM,0)+' g';
+  $('tF').textContent=fmt(totF,0)+' g';
+  $('tK').textContent=fmt(totCost,2)+' €';
+  $('tH').textContent=fmt(totCost/h,2)+' €/h';
+
+  const steps=[
+    `${bot} ml Wasser (lauwarm) in die Flasche geben, ca. 80 % füllen.`,
+    `${fmt(malt,0)} g Maltodextrin${fruct>0?` und ${fmt(fruct,0)} g Fruktose`:''} einfüllen.`,
+    `${fmt(salt,2)} g Salz zugeben.`,
+    `Auffüllen auf ${bot} ml, Deckel zu und kräftig schütteln.`,
+    `Trinkmenge: ca. ${fmt(fph/4,0)} ml alle 15 Minuten.`
+  ];
+  $('steps').innerHTML=steps.map(s=>`<li>${s}</li>`).join('');
+  window._txt=`Flaschenwerk – ${bot} ml Flasche\n${fmt(malt,0)} g Maltodextrin\n${fmt(fruct,0)} g Fruktose\n${fmt(salt,2)} g Salz\n= ${fmt(carbBottle,0)} g KH (${fmt(conc,1)} g/100 ml)\nBedarf: ${nB} Flaschen für ${fmt(h,1)} h`;
+  save();
+}
+$('carbRange').addEventListener('input',e=>{$('carbNum').value=e.target.value;calc()});
+$('carbNum').addEventListener('input',e=>{const v=clamp(parseFloat(e.target.value),0,200);$('carbRange').value=v;calc()});
+['hours','fluid','bottle','ratio','na','pM','pF'].forEach(i=>$(i).addEventListener('input',calc));
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(window._txt);$('copy').textContent='Kopiert ✓'}
+  catch(e){$('copy').textContent='Kopieren nicht möglich'}
+  setTimeout(()=>$('copy').textContent='Rezept kopieren',1800);
+});
+$('ver').textContent='Version '+VERSION;
+load();calc();
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
