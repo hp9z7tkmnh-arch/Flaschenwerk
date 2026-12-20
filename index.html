@@ -40,6 +40,8 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--acc)}
 .seg input:checked+label{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700}
 .seg input:focus-visible+label{outline:2px solid var(--txt);outline-offset:2px}
 .seg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.seg3 input{position:absolute;opacity:0;pointer-events:none}.seg3 label{margin:0;min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--txt);font-size:.95rem;cursor:pointer;touch-action:manipulation}.seg3 input:checked+label{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700}.seg3 input:focus-visible+label{outline:2px solid var(--txt);outline-offset:2px}
+select{width:100%;min-height:46px;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--txt);font:inherit;font-size:1rem}select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:600;touch-action:manipulation}summary::-webkit-details-marker{display:none}summary::after{content:'\25BE';font-size:1.1rem;color:var(--acc)}details[open]>summary::after{content:'\25B4'}details[open]>summary{margin-bottom:6px}
 .group{margin-top:6px}
 .group+.group{margin-top:14px;padding-top:4px;border-top:1px solid var(--line)}
 .big{font-size:2.4rem;line-height:1.1;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
@@ -70,13 +72,13 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <h2>Deine Fahrt</h2>
 <label for="carbRange">Kohlenhydrate pro Stunde: <b id="carbLabel">80</b> g</label>
 <input type="range" id="carbRange" min="0" max="200" step="5" value="80">
-<div class="row">
-<div><label for="carb">Direkteingabe (g/h)</label><input type="text" id="carb" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="6" value="80"></div>
-<div><label for="hours">Fahrzeit (Stunden)</label><input type="text" id="hours" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="6" placeholder="z. B. 2,5" value="3"></div>
-</div>
+<input type="hidden" id="carb" value="80">
+<input type="hidden" id="hours" value="3:00">
+<label for="hoursRange">Fahrzeit: <b id="hoursLabel">3 h</b></label>
+<input type="range" id="hoursRange" min="10" max="720" step="10" value="180">
 <label for="maxRange">Höchstmenge je Flasche: <b id="maxLabel">90</b> g</label>
 <input type="range" id="maxRange" min="20" max="150" step="5" value="90">
-<label for="maxg">Direkteingabe Höchstmenge (g)</label><input type="text" id="maxg" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="6" value="90">
+<input type="hidden" id="maxg" value="90">
 <div class="lbl" id="bottleLbl">Flaschengröße</div>
 <div class="seg" role="radiogroup" aria-labelledby="bottleLbl">
 <input type="radio" name="bottle" id="b550" value="550"><label for="b550">550 ml</label>
@@ -86,16 +88,17 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 
 <section class="card">
 <h2>Mischung Maltodextrin : Fruktose</h2>
-<div class="seg3" role="radiogroup" aria-label="Mischverhältnis">
-<input type="radio" name="mix" id="mAuto" value="auto" checked><label for="mAuto">Automatisch</label>
-<input type="radio" name="mix" id="m08" value="08"><label for="m08">1 : 0,8</label>
-<input type="radio" name="mix" id="m21" value="21"><label for="m21">2 : 1</label>
-</div>
+<select id="mix" aria-label="Mischverhältnis Maltodextrin zu Fruktose">
+<option value="auto" selected>Automatisch</option>
+<option value="08">1 : 0,8</option>
+<option value="21">2 : 1</option>
+</select>
 <p class="note" id="mixNote"></p>
 </section>
 
 <section class="card">
-<h2>Riegel und Gel</h2>
+<details id="solids">
+<summary id="solidsSum">Riegel und Gel</summary>
 <div class="group">
 <div class="row">
 <div><label for="nBar">Riegel (Anzahl)</label><input type="text" id="nBar" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="3" value="0"></div>
@@ -108,6 +111,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <div><label for="gGel">Kohlenhydrate je Gel (g)</label><input type="text" id="gGel" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="6" value="22"></div>
 </div>
 </div>
+</details>
 </section>
 
 <section class="card">
@@ -138,7 +142,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <script>
 (function(){
 'use strict';
-var APP_VERSION='2.7.0';
+var APP_VERSION='2.10.0';
 var STORE_KEY='fw3';
 var $=function(id){return document.getElementById(id)};
 
@@ -181,7 +185,7 @@ function read(id){
   return {ok:true,v:v};
 }
 
-function mixMode(){return $('m08').checked?'08':$('m21').checked?'21':'auto'}
+function mixMode(){var v=$('mix').value;return v==='08'||v==='21'?v:'auto'}
 function mixRatio(cph){var m=mixMode();return m==='08'?0.8:m==='21'?0.5:(cph>90?0.8:0.5)}
 function bottleSize(){return $('b550').checked?550:750}
 
@@ -201,7 +205,7 @@ function load(){
     $(id).value=s[id];
     if(!read(id).ok)$(id).value=old;   // unbrauchbare gespeicherte Werte verwerfen
   });
-  if(s.mix==='08')$('m08').checked=true;else if(s.mix==='21')$('m21').checked=true;else $('mAuto').checked=true;
+  $('mix').value=(s.mix==='08'||s.mix==='21')?s.mix:'auto';
   if(Number(s.bottle)===550)$('b550').checked=true;else $('b750').checked=true;
 }
 
@@ -209,6 +213,8 @@ function syncSlider(){
   var r=read('carb');
   if(r.ok){$('carbRange').value=String(r.v);$('carbLabel').textContent=fmt(r.v,1)}
   else $('carbLabel').textContent='–';
+  var hr=read('hours');
+  if(hr.ok){var mins=Math.min(720,Math.max(10,Math.round(hr.v*6)*10));$('hoursRange').value=String(mins);var hh=Math.floor(mins/60),mm=mins%60;$('hoursLabel').textContent=(hh?hh+' h':'')+(hh&&mm?' ':'')+(mm?mm+' min':'')}else $('hoursLabel').textContent='–';
   var m=read('maxg');
   if(m.ok){$('maxRange').value=String(m.v);$('maxLabel').textContent=fmt(m.v,1)}else $('maxLabel').textContent='–';
 }
@@ -224,6 +230,8 @@ function calc(){
     if(!r.ok)errors.push(r.empty?f.empty:f.msg);
   });
   syncSlider();
+  var nb=val.nBar||0,ng=val.nGel||0,sum=$('solidsSum');
+  sum.firstChild.nodeType===3?sum.firstChild.nodeValue=(nb||ng)?'Riegel und Gel: '+[nb?fmt(nb)+' Riegel':'',ng?fmt(ng)+' Gel':''].filter(Boolean).join(', '):'Riegel und Gel (bei Bedarf)':0;
 
   var hint=$('outHint');
   if(errors.length){
@@ -360,14 +368,16 @@ IDS.forEach(function(id){
   $(id).addEventListener('change',function(){normalize(id)});
   $(id).addEventListener('keydown',function(e){if(e.key==='Enter')e.target.blur()});
 });
+$('hoursRange').addEventListener('input',function(e){var m=Number(e.target.value);$('hours').value=Math.floor(m/60)+':'+('0'+(m%60)).slice(-2);calc()});
 $('maxRange').addEventListener('input',function(e){$('maxg').value=e.target.value;calc()});
-['mAuto','m08','m21'].forEach(function(i){$(i).addEventListener('change',calc)});
+$('mix').addEventListener('change',calc);
 $('b550').addEventListener('change',calc);
 $('b750').addEventListener('change',calc);
 $('share').addEventListener('click',share);
 $('ver').textContent='Flaschenwerk Version '+APP_VERSION;
 
 load();
+if((read('nBar').v||0)>0||(read('nGel').v||0)>0)$('solids').open=true;
 calc();
 
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
