@@ -98,7 +98,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 </table>
 <p class="hint" id="outHint" hidden></p>
 </div>
-<button type="button" id="share">Teilen / Kopieren</button>
+<button type="button" id="share">In Zwischenablage kopieren</button>
 <p class="status" id="shareStatus" role="status"></p>
 <textarea id="shareText" rows="5" readonly hidden aria-label="Text zum Kopieren"></textarea>
 <p class="note">Maltodextrin und Fruktose werden nach dem gewählten Verhältnis aufgeteilt, gemessen als Kohlenhydrat-Gramm. Die Flaschenzahl ergibt sich aus den Kohlenhydraten im Getränk geteilt durch die Höchstmenge je Flasche und wird aufgerundet. Die Menge wird gleichmäßig auf die Flaschen verteilt.</p>
@@ -153,7 +153,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <script>
 (function(){
 'use strict';
-var APP_VERSION='2.14.0';
+var APP_VERSION='2.15.0';
 var STORE_KEY='fw3';
 var $=function(id){return document.getElementById(id)};
 
@@ -358,7 +358,7 @@ function copyText(t){
 
 function fallbackCopy(t){
   return copyText(t).then(function(ok){
-    if(ok){status('In die Zwischenablage kopiert.');return}
+    if(ok){status('Als Text kopiert. Jetzt in der anderen App einfügen.');return}
     var box=$('shareText');
     box.hidden=false;box.value=t;
     try{box.focus();box.select();box.setSelectionRange(0,t.length)}catch(e){}
@@ -370,14 +370,7 @@ function share(){
   calc();
   var t=shareTextValue;
   if(!t){status('Bitte zuerst die Eingaben prüfen.');return}
-  if(typeof navigator.share==='function'){
-    navigator.share({text:t}).then(function(){},function(err){
-      if(err&&err.name==='AbortError')return;   // vom Nutzer abgebrochen
-      return fallbackCopy(t);
-    });
-  }else{
-    fallbackCopy(t);
-  }
+  fallbackCopy(t);
 }
 
 $('carbRange').addEventListener('input',function(e){$('carb').value=e.target.value;calc()});
