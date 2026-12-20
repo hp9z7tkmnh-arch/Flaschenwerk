@@ -81,6 +81,12 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 </section>
 
 <section class="card">
+<h2>Mischung</h2>
+<label for="ratio">Fruktose je 1 Teil Maltodextrin (1 : …)</label>
+<input type="text" id="ratio" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="6" value="0,8">
+</section>
+
+<section class="card">
 <h2>Riegel und Gel</h2>
 <div class="group">
 <div class="row">
@@ -105,13 +111,17 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <tr><td>Kohlenhydrate gesamt</td><td id="outTotal"></td></tr>
 <tr><td>aus Riegel und Gel</td><td id="outSolid"></td></tr>
 <tr><td>über die Flaschen</td><td id="outDrink"></td></tr>
+<tr><td>Maltodextrin je Flasche</td><td id="outMaltoPer"></td></tr>
+<tr><td>Fruktose je Flasche</td><td id="outFruPer"></td></tr>
+<tr><td>Maltodextrin gesamt</td><td id="outMaltoTot"></td></tr>
+<tr><td>Fruktose gesamt</td><td id="outFruTot"></td></tr>
 </table>
 <p class="hint" id="outHint" hidden></p>
 </div>
 <button type="button" id="share">Teilen / Kopieren</button>
 <p class="status" id="shareStatus" role="status"></p>
 <textarea id="shareText" rows="5" readonly hidden aria-label="Text zum Kopieren"></textarea>
-<p class="note">Die Flaschenzahl rechnet mit 600 ml Trinkmenge pro Stunde und wird aufgerundet.</p>
+<p class="note">Maltodextrin und Fruktose werden nach dem eingestellten Verhältnis aufgeteilt, gemessen als Kohlenhydrat-Gramm. Die Flaschenzahl rechnet mit 600 ml Trinkmenge pro Stunde und wird aufgerundet.</p>
 </section>
 
 <footer id="ver"></footer>
@@ -120,7 +130,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <script>
 (function(){
 'use strict';
-var APP_VERSION='2.4.0';
+var APP_VERSION='2.5.0';
 var FLUID_PER_H=600;          // ml Trinkmenge pro Stunde (fest)
 var STORE_KEY='fw3';
 var $=function(id){return document.getElementById(id)};
@@ -128,6 +138,7 @@ var $=function(id){return document.getElementById(id)};
 var FIELDS={
   carb:{min:0,max:200,req:true,empty:'Bitte Kohlenhydrate pro Stunde eingeben.',msg:'Kohlenhydrate: 0 bis 200 g pro Stunde.'},
   hours:{min:0,minExcl:true,max:24,req:true,time:true,empty:'Bitte die Fahrzeit eingeben.',msg:'Fahrzeit: mehr als 0 und höchstens 24 Stunden.'},
+  ratio:{min:0,max:3,req:true,empty:'Bitte das Mischverhältnis eingeben.',msg:'Mischverhältnis: Fruktose je 1 Teil Maltodextrin, 0 bis 3.'},
   nBar:{min:0,max:50,int:true,msg:'Riegel: ganze Anzahl von 0 bis 50.'},
   gBar:{min:0,max:150,msg:'Riegel: 0 bis 150 g Kohlenhydrate je Stück.'},
   nGel:{min:0,max:50,int:true,msg:'Gel: ganze Anzahl von 0 bis 50.'},
@@ -239,6 +250,9 @@ function calc(){
   $('outTotal').textContent=fmt(Math.round(total))+' g';
   $('outSolid').textContent=fmt(Math.round(solid))+' g';
   $('outDrink').textContent=fmt(Math.round(drink))+' g';
+  var rt=val.ratio,mPer=Math.round(perR/(1+rt)),fPer=perR-mPer,dR=Math.round(drink),mTot=Math.round(dR/(1+rt)),fTot=dR-mTot;
+  $('outMaltoPer').textContent=fmt(mPer)+' g';$('outFruPer').textContent=fmt(fPer)+' g';
+  $('outMaltoTot').textContent=fmt(mTot)+' g';$('outFruTot').textContent=fmt(fTot)+' g';
 
   if(solid>0&&solid>=total){
     hint.textContent=solid>total
@@ -253,8 +267,9 @@ function calc(){
 
   var lines=['Radfahren '+fmt(h,2)+' h, '+fmt(Math.round(total))+' g Kohlenhydrate gesamt ('+fmt(cph,1)+' g/h)'];
   lines.push(plural(nB,'Flasche','Flaschen')+' à '+bot+' ml '+(perR>0
-    ?(nB===1?'mit ':'mit je ')+fmt(perR)+' g Kohlenhydraten ('+fmt(Math.round(drink))+' g)'
+    ?(nB===1?'mit ':'mit je ')+fmt(perR)+' g Kohlenhydraten ('+fmt(mPer)+' g Maltodextrin + '+fmt(fPer)+' g Fruktose)'
     :'nur mit Wasser'));
+  if(perR>0)lines.push('Gesamt Getränk: '+fmt(mTot)+' g Maltodextrin, '+fmt(fTot)+' g Fruktose (1 : '+fmt(rt,2)+')');
   if(val.nBar>0)lines.push(fmt(val.nBar)+' Riegel à '+fmt(val.gBar,1)+' g');
   if(val.nGel>0)lines.push(fmt(val.nGel)+' Gel à '+fmt(val.gGel,1)+' g');
   shareTextValue=lines.join('\n');
