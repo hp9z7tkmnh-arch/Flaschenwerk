@@ -61,6 +61,10 @@ button:focus-visible{outline:2px solid var(--txt);outline-offset:2px}
 textarea{width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--txt);font:inherit;font-size:1rem;resize:none}
 footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 [hidden]{display:none!important}
+
+.weigh{margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(127,127,127,.12)}
+.weigh .wt{font-size:.85rem;opacity:.75;margin-bottom:6px}
+.weigh .wrow{display:flex;justify-content:space-between;font-size:1.25rem;padding:2px 0}
 </style>
 </head>
 <body>
@@ -79,6 +83,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <label for="maxRange">Höchstmenge je Flasche: <b id="maxLabel">90</b> g</label>
 <input type="range" id="maxRange" min="20" max="150" step="5" value="90">
 <input type="hidden" id="maxg" value="90">
+<div class="weigh" aria-live="polite"><div class="wt" id="wTitle">Pro Flasche abwiegen</div><div class="wrow"><span>Maltodextrin</span><b id="wMalto">–</b></div><div class="wrow"><span>Fruktose</span><b id="wFru">–</b></div></div>
 </section>
 
 <section class="card">
@@ -153,7 +158,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <script>
 (function(){
 'use strict';
-var APP_VERSION='2.15.0';
+var APP_VERSION='2.16.0';
 var STORE_KEY='fw3';
 var $=function(id){return document.getElementById(id)};
 
@@ -387,6 +392,10 @@ $('share').addEventListener('click',share);
 $('ver').textContent='Flaschenwerk Version '+APP_VERSION;
 
 load();
+(function(){function upd(){var e=$('outBottles').textContent.trim(),ok=e&&e!=='–';
+$('wMalto').textContent=ok?$('outMaltoPer').textContent:'–';$('wFru').textContent=ok?$('outFruPer').textContent:'–';
+$('wTitle').textContent=ok?'Pro Flasche abwiegen ('+e+')':'Pro Flasche abwiegen'}
+['outBottles','outMaltoPer','outFruPer'].forEach(function(i){new MutationObserver(upd).observe($(i),{childList:true,characterData:true,subtree:true})});upd()})();
 (function(){var ob=$('outBottles');function upd(){var t=ob.textContent.trim();$('resSum').firstChild.nodeValue='Ergebnis: '+(t&&t!=='–'?t:'bitte Eingaben prüfen')}
 new MutationObserver(upd).observe(ob,{childList:true,characterData:true,subtree:true});upd()})();
 if($('bottle').value==='custom')$('bottleBox').open=true;

@@ -1,6 +1,6 @@
 /* Flaschenwerk Service Worker
    Bei jeder Änderung an der App die Versionsnummer erhöhen. */
-const VERSION = 'fw-2.15.0';
+const VERSION = 'fw-2.16.0';
 const PREFIX = 'fw-';
 // Der erste Eintrag ist Pflicht, die übrigen sind optional.
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon.png'];
