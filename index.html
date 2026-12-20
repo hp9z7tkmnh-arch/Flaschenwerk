@@ -79,11 +79,13 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <label for="maxRange">Höchstmenge je Flasche: <b id="maxLabel">90</b> g</label>
 <input type="range" id="maxRange" min="20" max="150" step="5" value="90">
 <input type="hidden" id="maxg" value="90">
-<div class="lbl" id="bottleLbl">Flaschengröße</div>
-<div class="seg" role="radiogroup" aria-labelledby="bottleLbl">
-<input type="radio" name="bottle" id="b550" value="550"><label for="b550">550 ml</label>
-<input type="radio" name="bottle" id="b750" value="750" checked><label for="b750">750 ml</label>
-</div>
+<label for="bottle">Flaschengröße</label>
+<select id="bottle" aria-label="Flaschengröße">
+<option value="550">550 ml</option>
+<option value="750" selected>750 ml</option>
+<option value="custom">Andere Größe …</option>
+</select>
+<div id="customWrap" hidden><label for="customMl">Flaschengröße in ml</label><input type="text" id="customMl" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="4" placeholder="z. B. 650" value=""></div>
 </section>
 
 <section class="card">
@@ -142,7 +144,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <script>
 (function(){
 'use strict';
-var APP_VERSION='2.10.0';
+var APP_VERSION='2.12.0';
 var STORE_KEY='fw3';
 var $=function(id){return document.getElementById(id)};
 
@@ -150,6 +152,7 @@ var FIELDS={
   carb:{min:0,max:200,req:true,empty:'Bitte Kohlenhydrate pro Stunde eingeben.',msg:'Kohlenhydrate: 0 bis 200 g pro Stunde.'},
   hours:{min:0,minExcl:true,max:24,req:true,time:true,empty:'Bitte die Fahrzeit eingeben.',msg:'Fahrzeit: mehr als 0 und höchstens 24 Stunden.'},
   maxg:{min:10,max:150,req:true,empty:'Bitte die Höchstmenge je Flasche eingeben.',msg:'Höchstmenge je Flasche: 10 bis 150 g Kohlenhydrate.'},
+  customMl:{min:100,max:3000,int:true,msg:'Flaschengröße: ganze Zahl von 100 bis 3000 ml.'},
   nBar:{min:0,max:50,int:true,msg:'Riegel: ganze Anzahl von 0 bis 50.'},
   gBar:{min:0,max:150,msg:'Riegel: 0 bis 150 g Kohlenhydrate je Stück.'},
   nGel:{min:0,max:50,int:true,msg:'Gel: ganze Anzahl von 0 bis 50.'},
@@ -187,10 +190,10 @@ function read(id){
 
 function mixMode(){var v=$('mix').value;return v==='08'||v==='21'?v:'auto'}
 function mixRatio(cph){var m=mixMode();return m==='08'?0.8:m==='21'?0.5:(cph>90?0.8:0.5)}
-function bottleSize(){return $('b550').checked?550:750}
+function bottleSize(){var v=$('bottle').value;if(v==='custom'){var r=read('customMl');return r.ok?r.v:0}return v==='550'?550:750}
 
 function save(){
-  var s={bottle:bottleSize(),mix:mixMode()};
+  var s={bottle:$('bottle').value,mix:mixMode()};
   IDS.forEach(function(id){s[id]=$(id).value});
   try{localStorage.setItem(STORE_KEY,JSON.stringify(s))}catch(e){}
 }
@@ -206,7 +209,7 @@ function load(){
     if(!read(id).ok)$(id).value=old;   // unbrauchbare gespeicherte Werte verwerfen
   });
   $('mix').value=(s.mix==='08'||s.mix==='21')?s.mix:'auto';
-  if(Number(s.bottle)===550)$('b550').checked=true;else $('b750').checked=true;
+  var bv=String(s.bottle);$('bottle').value=(bv==='550'||bv==='custom')?bv:'750';
 }
 
 function syncSlider(){
@@ -223,11 +226,14 @@ function plural(n,one,many){return fmt(n)+' '+(n===1?one:many)}
 
 function calc(){
   var val={},errors=[];
+  $('customWrap').hidden=$('bottle').value!=='custom';
   IDS.forEach(function(id){
+    if(id==='customMl'&&$('bottle').value!=='custom'){$(id).setAttribute('aria-invalid','false');val[id]=0;return}
     var r=read(id),f=FIELDS[id];
     val[id]=r.ok?r.v:null;
     $(id).setAttribute('aria-invalid',(!r.ok&&!r.empty)?'true':'false');
-    if(!r.ok)errors.push(r.empty?f.empty:f.msg);
+    if(id==='customMl'&&r.ok&&r.v<100){errors.push(f.msg);$(id).setAttribute('aria-invalid',$(id).value.trim()===''?'false':'true')}
+    else if(!r.ok)errors.push(r.empty?f.empty:f.msg);
   });
   syncSlider();
   var nb=val.nBar||0,ng=val.nGel||0,sum=$('solidsSum');
@@ -371,12 +377,12 @@ IDS.forEach(function(id){
 $('hoursRange').addEventListener('input',function(e){var m=Number(e.target.value);$('hours').value=Math.floor(m/60)+':'+('0'+(m%60)).slice(-2);calc()});
 $('maxRange').addEventListener('input',function(e){$('maxg').value=e.target.value;calc()});
 $('mix').addEventListener('change',calc);
-$('b550').addEventListener('change',calc);
-$('b750').addEventListener('change',calc);
+$('bottle').addEventListener('change',calc);
 $('share').addEventListener('click',share);
 $('ver').textContent='Flaschenwerk Version '+APP_VERSION;
 
 load();
+$('customWrap').hidden=$('bottle').value!=='custom';
 if((read('nBar').v||0)>0||(read('nGel').v||0)>0)$('solids').open=true;
 calc();
 
