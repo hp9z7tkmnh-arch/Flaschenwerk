@@ -79,23 +79,54 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <label for="maxRange">Höchstmenge je Flasche: <b id="maxLabel">90</b> g</label>
 <input type="range" id="maxRange" min="20" max="150" step="5" value="90">
 <input type="hidden" id="maxg" value="90">
-<label for="bottle">Flaschengröße</label>
+</section>
+
+<section class="card">
+<details id="resBox">
+<summary id="resSum">Ergebnis</summary>
+<div aria-live="polite">
+<div class="big" id="outBottles">–</div>
+<div class="per" id="outPer"></div>
+<table id="outTable">
+<tr><td>Kohlenhydrate gesamt</td><td id="outTotal"></td></tr>
+<tr><td>aus Riegel und Gel</td><td id="outSolid"></td></tr>
+<tr><td>über die Flaschen</td><td id="outDrink"></td></tr>
+<tr><td>Maltodextrin je Flasche</td><td id="outMaltoPer"></td></tr>
+<tr><td>Fruktose je Flasche</td><td id="outFruPer"></td></tr>
+<tr><td>Maltodextrin gesamt</td><td id="outMaltoTot"></td></tr>
+<tr><td>Fruktose gesamt</td><td id="outFruTot"></td></tr>
+</table>
+<p class="hint" id="outHint" hidden></p>
+</div>
+<button type="button" id="share">Teilen / Kopieren</button>
+<p class="status" id="shareStatus" role="status"></p>
+<textarea id="shareText" rows="5" readonly hidden aria-label="Text zum Kopieren"></textarea>
+<p class="note">Maltodextrin und Fruktose werden nach dem gewählten Verhältnis aufgeteilt, gemessen als Kohlenhydrat-Gramm. Die Flaschenzahl ergibt sich aus den Kohlenhydraten im Getränk geteilt durch die Höchstmenge je Flasche und wird aufgerundet. Die Menge wird gleichmäßig auf die Flaschen verteilt.</p>
+</details>
+</section>
+
+<section class="card">
+<details id="bottleBox">
+<summary id="bottleSum">Flaschengröße</summary>
 <select id="bottle" aria-label="Flaschengröße">
 <option value="550">550 ml</option>
 <option value="750" selected>750 ml</option>
 <option value="custom">Andere Größe …</option>
 </select>
 <div id="customWrap" hidden><label for="customMl">Flaschengröße in ml</label><input type="text" id="customMl" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="4" placeholder="z. B. 650" value=""></div>
+</details>
 </section>
 
 <section class="card">
-<h2>Mischung Maltodextrin : Fruktose</h2>
+<details id="mixBox">
+<summary id="mixSum">Mischung</summary>
 <select id="mix" aria-label="Mischverhältnis Maltodextrin zu Fruktose">
 <option value="auto" selected>Automatisch</option>
 <option value="08">1 : 0,8</option>
 <option value="21">2 : 1</option>
 </select>
 <p class="note" id="mixNote"></p>
+</details>
 </section>
 
 <section class="card">
@@ -116,35 +147,13 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 </details>
 </section>
 
-<section class="card">
-<h2>Ergebnis</h2>
-<div aria-live="polite">
-<div class="big" id="outBottles">–</div>
-<div class="per" id="outPer"></div>
-<table id="outTable">
-<tr><td>Kohlenhydrate gesamt</td><td id="outTotal"></td></tr>
-<tr><td>aus Riegel und Gel</td><td id="outSolid"></td></tr>
-<tr><td>über die Flaschen</td><td id="outDrink"></td></tr>
-<tr><td>Maltodextrin je Flasche</td><td id="outMaltoPer"></td></tr>
-<tr><td>Fruktose je Flasche</td><td id="outFruPer"></td></tr>
-<tr><td>Maltodextrin gesamt</td><td id="outMaltoTot"></td></tr>
-<tr><td>Fruktose gesamt</td><td id="outFruTot"></td></tr>
-</table>
-<p class="hint" id="outHint" hidden></p>
-</div>
-<button type="button" id="share">Teilen / Kopieren</button>
-<p class="status" id="shareStatus" role="status"></p>
-<textarea id="shareText" rows="5" readonly hidden aria-label="Text zum Kopieren"></textarea>
-<p class="note">Maltodextrin und Fruktose werden nach dem gewählten Verhältnis aufgeteilt, gemessen als Kohlenhydrat-Gramm. Die Flaschenzahl ergibt sich aus den Kohlenhydraten im Getränk geteilt durch die Höchstmenge je Flasche und wird aufgerundet. Die Menge wird gleichmäßig auf die Flaschen verteilt.</p>
-</section>
-
 <footer id="ver"></footer>
 </main>
 
 <script>
 (function(){
 'use strict';
-var APP_VERSION='2.12.0';
+var APP_VERSION='2.14.0';
 var STORE_KEY='fw3';
 var $=function(id){return document.getElementById(id)};
 
@@ -236,6 +245,9 @@ function calc(){
     else if(!r.ok)errors.push(r.empty?f.empty:f.msg);
   });
   syncSlider();
+  var cv=read('carb'),mrn=mixRatio(cv.ok?cv.v:0),mm0=mixMode(),bv=$('bottle').value;
+  $('mixSum').firstChild.nodeValue='Mischung: '+(mm0==='auto'?'Automatisch ('+(mrn===0.8?'1 : 0,8':'2 : 1')+')':(mm0==='08'?'1 : 0,8':'2 : 1'));
+  $('bottleSum').firstChild.nodeValue='Flaschengröße: '+(bv==='custom'?(bottleSize()>0?fmt(bottleSize())+' ml (eigene)':'eigene Größe'):bv+' ml');
   var nb=val.nBar||0,ng=val.nGel||0,sum=$('solidsSum');
   sum.firstChild.nodeType===3?sum.firstChild.nodeValue=(nb||ng)?'Riegel und Gel: '+[nb?fmt(nb)+' Riegel':'',ng?fmt(ng)+' Gel':''].filter(Boolean).join(', '):'Riegel und Gel (bei Bedarf)':0;
 
@@ -382,6 +394,9 @@ $('share').addEventListener('click',share);
 $('ver').textContent='Flaschenwerk Version '+APP_VERSION;
 
 load();
+(function(){var ob=$('outBottles');function upd(){var t=ob.textContent.trim();$('resSum').firstChild.nodeValue='Ergebnis: '+(t&&t!=='–'?t:'bitte Eingaben prüfen')}
+new MutationObserver(upd).observe(ob,{childList:true,characterData:true,subtree:true});upd()})();
+if($('bottle').value==='custom')$('bottleBox').open=true;
 $('customWrap').hidden=$('bottle').value!=='custom';
 if((read('nBar').v||0)>0||(read('nGel').v||0)>0)$('solids').open=true;
 calc();
