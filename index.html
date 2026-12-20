@@ -39,6 +39,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--acc)}
 .seg label{margin:0;min-height:46px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--txt);font-size:1rem;cursor:pointer;touch-action:manipulation}
 .seg input:checked+label{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700}
 .seg input:focus-visible+label{outline:2px solid var(--txt);outline-offset:2px}
+.seg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.seg3 input{position:absolute;opacity:0;pointer-events:none}.seg3 label{margin:0;min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--txt);font-size:.95rem;cursor:pointer;touch-action:manipulation}.seg3 input:checked+label{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700}.seg3 input:focus-visible+label{outline:2px solid var(--txt);outline-offset:2px}
 .group{margin-top:6px}
 .group+.group{margin-top:14px;padding-top:4px;border-top:1px solid var(--line)}
 .big{font-size:2.4rem;line-height:1.1;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
@@ -73,6 +74,9 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <div><label for="carb">Direkteingabe (g/h)</label><input type="text" id="carb" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="6" value="80"></div>
 <div><label for="hours">Fahrzeit (Stunden)</label><input type="text" id="hours" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="6" placeholder="z. B. 2,5" value="3"></div>
 </div>
+<label for="maxRange">Höchstmenge je Flasche: <b id="maxLabel">90</b> g</label>
+<input type="range" id="maxRange" min="20" max="150" step="5" value="90">
+<label for="maxg">Direkteingabe Höchstmenge (g)</label><input type="text" id="maxg" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="6" value="90">
 <div class="lbl" id="bottleLbl">Flaschengröße</div>
 <div class="seg" role="radiogroup" aria-labelledby="bottleLbl">
 <input type="radio" name="bottle" id="b550" value="550"><label for="b550">550 ml</label>
@@ -81,11 +85,13 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 </section>
 
 <section class="card">
-<h2>Mischung</h2>
-<label for="maxg">Höchstmenge Kohlenhydrate je Flasche (g)</label>
-<input type="text" id="maxg" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="6" value="90">
-<label for="ratio">Fruktose je 1 Teil Maltodextrin (1 : …)</label>
-<input type="text" id="ratio" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="6" value="0,8">
+<h2>Mischung Maltodextrin : Fruktose</h2>
+<div class="seg3" role="radiogroup" aria-label="Mischverhältnis">
+<input type="radio" name="mix" id="mAuto" value="auto" checked><label for="mAuto">Automatisch</label>
+<input type="radio" name="mix" id="m08" value="08"><label for="m08">1 : 0,8</label>
+<input type="radio" name="mix" id="m21" value="21"><label for="m21">2 : 1</label>
+</div>
+<p class="note" id="mixNote"></p>
 </section>
 
 <section class="card">
@@ -123,7 +129,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <button type="button" id="share">Teilen / Kopieren</button>
 <p class="status" id="shareStatus" role="status"></p>
 <textarea id="shareText" rows="5" readonly hidden aria-label="Text zum Kopieren"></textarea>
-<p class="note">Maltodextrin und Fruktose werden nach dem eingestellten Verhältnis aufgeteilt, gemessen als Kohlenhydrat-Gramm. Die Flaschenzahl ergibt sich aus den Kohlenhydraten im Getränk geteilt durch die Höchstmenge je Flasche und wird aufgerundet. Die Menge wird gleichmäßig auf die Flaschen verteilt.</p>
+<p class="note">Maltodextrin und Fruktose werden nach dem gewählten Verhältnis aufgeteilt, gemessen als Kohlenhydrat-Gramm. Die Flaschenzahl ergibt sich aus den Kohlenhydraten im Getränk geteilt durch die Höchstmenge je Flasche und wird aufgerundet. Die Menge wird gleichmäßig auf die Flaschen verteilt.</p>
 </section>
 
 <footer id="ver"></footer>
@@ -132,7 +138,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <script>
 (function(){
 'use strict';
-var APP_VERSION='2.6.0';
+var APP_VERSION='2.7.0';
 var STORE_KEY='fw3';
 var $=function(id){return document.getElementById(id)};
 
@@ -140,7 +146,6 @@ var FIELDS={
   carb:{min:0,max:200,req:true,empty:'Bitte Kohlenhydrate pro Stunde eingeben.',msg:'Kohlenhydrate: 0 bis 200 g pro Stunde.'},
   hours:{min:0,minExcl:true,max:24,req:true,time:true,empty:'Bitte die Fahrzeit eingeben.',msg:'Fahrzeit: mehr als 0 und höchstens 24 Stunden.'},
   maxg:{min:10,max:150,req:true,empty:'Bitte die Höchstmenge je Flasche eingeben.',msg:'Höchstmenge je Flasche: 10 bis 150 g Kohlenhydrate.'},
-  ratio:{min:0,max:3,req:true,empty:'Bitte das Mischverhältnis eingeben.',msg:'Mischverhältnis: Fruktose je 1 Teil Maltodextrin, 0 bis 3.'},
   nBar:{min:0,max:50,int:true,msg:'Riegel: ganze Anzahl von 0 bis 50.'},
   gBar:{min:0,max:150,msg:'Riegel: 0 bis 150 g Kohlenhydrate je Stück.'},
   nGel:{min:0,max:50,int:true,msg:'Gel: ganze Anzahl von 0 bis 50.'},
@@ -176,10 +181,12 @@ function read(id){
   return {ok:true,v:v};
 }
 
+function mixMode(){return $('m08').checked?'08':$('m21').checked?'21':'auto'}
+function mixRatio(cph){var m=mixMode();return m==='08'?0.8:m==='21'?0.5:(cph>90?0.8:0.5)}
 function bottleSize(){return $('b550').checked?550:750}
 
 function save(){
-  var s={bottle:bottleSize()};
+  var s={bottle:bottleSize(),mix:mixMode()};
   IDS.forEach(function(id){s[id]=$(id).value});
   try{localStorage.setItem(STORE_KEY,JSON.stringify(s))}catch(e){}
 }
@@ -194,6 +201,7 @@ function load(){
     $(id).value=s[id];
     if(!read(id).ok)$(id).value=old;   // unbrauchbare gespeicherte Werte verwerfen
   });
+  if(s.mix==='08')$('m08').checked=true;else if(s.mix==='21')$('m21').checked=true;else $('mAuto').checked=true;
   if(Number(s.bottle)===550)$('b550').checked=true;else $('b750').checked=true;
 }
 
@@ -201,6 +209,8 @@ function syncSlider(){
   var r=read('carb');
   if(r.ok){$('carbRange').value=String(r.v);$('carbLabel').textContent=fmt(r.v,1)}
   else $('carbLabel').textContent='–';
+  var m=read('maxg');
+  if(m.ok){$('maxRange').value=String(m.v);$('maxLabel').textContent=fmt(m.v,1)}else $('maxLabel').textContent='–';
 }
 
 function plural(n,one,many){return fmt(n)+' '+(n===1?one:many)}
@@ -228,6 +238,8 @@ function calc(){
     return;
   }
 
+  var rn=mixRatio(val.carb);
+  $('mixNote').textContent=(mixMode()==='auto'?'Automatisch: ':'')+(rn===0.8?'1 : 0,8':'2 : 1')+(mixMode()==='auto'?(rn===0.8?' (über 90 g/h)':' (bis 90 g/h)'):'')+' – Fruktoseanteil '+fmt(rn/(1+rn)*100,0)+' %.';
   var bot=bottleSize();
   var h=val.hours,cph=val.carb;
   var total=cph*h;
@@ -252,7 +264,7 @@ function calc(){
   $('outTotal').textContent=fmt(Math.round(total))+' g';
   $('outSolid').textContent=fmt(Math.round(solid))+' g';
   $('outDrink').textContent=fmt(Math.round(drink))+' g';
-  var rt=val.ratio,mPer=Math.round(perR/(1+rt)),fPer=perR-mPer,dR=Math.round(drink),mTot=Math.round(dR/(1+rt)),fTot=dR-mTot;
+  var rt=mixRatio(cph),mPer=Math.round(perR/(1+rt)),fPer=perR-mPer,dR=Math.round(drink),mTot=Math.round(dR/(1+rt)),fTot=dR-mTot;
   $('outMaltoPer').textContent=fmt(mPer)+' g';$('outFruPer').textContent=fmt(fPer)+' g';
   $('outMaltoTot').textContent=fmt(mTot)+' g';$('outFruTot').textContent=fmt(fTot)+' g';
 
@@ -275,7 +287,7 @@ function calc(){
   lines.push(plural(nB,'Flasche','Flaschen')+' à '+bot+' ml '+(perR>0
     ?(nB===1?'mit ':'mit je ')+fmt(perR)+' g Kohlenhydraten ('+fmt(mPer)+' g Maltodextrin + '+fmt(fPer)+' g Fruktose)'
     :'nur mit Wasser'));
-  if(perR>0)lines.push('Gesamt Getränk: '+fmt(mTot)+' g Maltodextrin, '+fmt(fTot)+' g Fruktose (1 : '+fmt(rt,2)+')');
+  if(perR>0)lines.push('Gesamt Getränk: '+fmt(mTot)+' g Maltodextrin, '+fmt(fTot)+' g Fruktose ('+(rt===0.8?'1 : 0,8':'2 : 1')+')');
   if(val.nBar>0)lines.push(fmt(val.nBar)+' Riegel à '+fmt(val.gBar,1)+' g');
   if(val.nGel>0)lines.push(fmt(val.nGel)+' Gel à '+fmt(val.gGel,1)+' g');
   shareTextValue=lines.join('\n');
@@ -348,6 +360,8 @@ IDS.forEach(function(id){
   $(id).addEventListener('change',function(){normalize(id)});
   $(id).addEventListener('keydown',function(e){if(e.key==='Enter')e.target.blur()});
 });
+$('maxRange').addEventListener('input',function(e){$('maxg').value=e.target.value;calc()});
+['mAuto','m08','m21'].forEach(function(i){$(i).addEventListener('change',calc)});
 $('b550').addEventListener('change',calc);
 $('b750').addEventListener('change',calc);
 $('share').addEventListener('click',share);
