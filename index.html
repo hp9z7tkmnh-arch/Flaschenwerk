@@ -82,6 +82,8 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 
 <section class="card">
 <h2>Mischung</h2>
+<label for="maxg">Höchstmenge Kohlenhydrate je Flasche (g)</label>
+<input type="text" id="maxg" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="6" value="90">
 <label for="ratio">Fruktose je 1 Teil Maltodextrin (1 : …)</label>
 <input type="text" id="ratio" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="6" value="0,8">
 </section>
@@ -121,7 +123,7 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <button type="button" id="share">Teilen / Kopieren</button>
 <p class="status" id="shareStatus" role="status"></p>
 <textarea id="shareText" rows="5" readonly hidden aria-label="Text zum Kopieren"></textarea>
-<p class="note">Maltodextrin und Fruktose werden nach dem eingestellten Verhältnis aufgeteilt, gemessen als Kohlenhydrat-Gramm. Die Flaschenzahl rechnet mit 600 ml Trinkmenge pro Stunde und wird aufgerundet.</p>
+<p class="note">Maltodextrin und Fruktose werden nach dem eingestellten Verhältnis aufgeteilt, gemessen als Kohlenhydrat-Gramm. Die Flaschenzahl ergibt sich aus den Kohlenhydraten im Getränk geteilt durch die Höchstmenge je Flasche und wird aufgerundet. Die Menge wird gleichmäßig auf die Flaschen verteilt.</p>
 </section>
 
 <footer id="ver"></footer>
@@ -130,14 +132,14 @@ footer{color:var(--mut);font-size:.8rem;text-align:center;margin-top:16px}
 <script>
 (function(){
 'use strict';
-var APP_VERSION='2.5.0';
-var FLUID_PER_H=600;          // ml Trinkmenge pro Stunde (fest)
+var APP_VERSION='2.6.0';
 var STORE_KEY='fw3';
 var $=function(id){return document.getElementById(id)};
 
 var FIELDS={
   carb:{min:0,max:200,req:true,empty:'Bitte Kohlenhydrate pro Stunde eingeben.',msg:'Kohlenhydrate: 0 bis 200 g pro Stunde.'},
   hours:{min:0,minExcl:true,max:24,req:true,time:true,empty:'Bitte die Fahrzeit eingeben.',msg:'Fahrzeit: mehr als 0 und höchstens 24 Stunden.'},
+  maxg:{min:10,max:150,req:true,empty:'Bitte die Höchstmenge je Flasche eingeben.',msg:'Höchstmenge je Flasche: 10 bis 150 g Kohlenhydrate.'},
   ratio:{min:0,max:3,req:true,empty:'Bitte das Mischverhältnis eingeben.',msg:'Mischverhältnis: Fruktose je 1 Teil Maltodextrin, 0 bis 3.'},
   nBar:{min:0,max:50,int:true,msg:'Riegel: ganze Anzahl von 0 bis 50.'},
   gBar:{min:0,max:150,msg:'Riegel: 0 bis 150 g Kohlenhydrate je Stück.'},
@@ -231,9 +233,9 @@ function calc(){
   var total=cph*h;
   var solid=val.nBar*val.gBar+val.nGel*val.gGel;
   var drink=Math.max(0,total-solid);
-  var nB=Math.max(1,Math.ceil(FLUID_PER_H*h/bot-1e-9));
+  var nB=Math.max(1,Math.ceil(drink/val.maxg-1e-9));
   var per=drink/nB;
-  var perR=Math.round(per);
+  var perR=Math.round(per),conc=per/bot*100;
 
   $('outBottles').textContent=plural(nB,'Flasche','Flaschen');
   var perEl=$('outPer');
@@ -242,7 +244,7 @@ function calc(){
     perEl.appendChild(document.createTextNode('à '+bot+' ml, '+(nB===1?'mit ':'mit je ')));
     var b=document.createElement('b');b.textContent=fmt(perR)+'\u00a0g';
     perEl.appendChild(b);
-    perEl.appendChild(document.createTextNode(' Kohlenhydraten'));
+    perEl.appendChild(document.createTextNode(' Kohlenhydraten ('+fmt(conc,1)+' %)'));
   }else{
     perEl.textContent='à '+bot+' ml, nur mit Wasser gefüllt';
   }
@@ -254,7 +256,11 @@ function calc(){
   $('outMaltoPer').textContent=fmt(mPer)+' g';$('outFruPer').textContent=fmt(fPer)+' g';
   $('outMaltoTot').textContent=fmt(mTot)+' g';$('outFruTot').textContent=fmt(fTot)+' g';
 
-  if(solid>0&&solid>=total){
+  if(perR>0&&conc>10){
+    hint.textContent='Konzentration '+fmt(conc,1)+' %: über dem üblichen Bereich von 6 bis 10 %. Trinke dazu zusätzlich Wasser.';
+    hint.className='hint';
+    hint.hidden=false;
+  }else if(solid>0&&solid>=total){
     hint.textContent=solid>total
       ?'Riegel und Gel liefern schon mehr als dein Bedarf ('+fmt(Math.round(solid))+' g statt '+fmt(Math.round(total))+' g). Die Flaschen brauchen nur Wasser.'
       :'Riegel und Gel decken deinen Bedarf schon ab. Die Flaschen brauchen nur Wasser.';
