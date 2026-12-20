@@ -1,1 +1,16 @@
-{"name":"Flaschenwerk","short_name":"Flaschenwerk","start_url":"./","scope":"./","display":"standalone","background_color":"#0b0f14","theme_color":"#0b0f14","lang":"de","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{
+  "name": "Flaschenwerk",
+  "short_name": "Flaschenwerk",
+  "description": "Rechner für Kohlenhydrate pro Trinkflasche auf dem Rad",
+  "lang": "de",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0f14",
+  "theme_color": "#0b0f14",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
